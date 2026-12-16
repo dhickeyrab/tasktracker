@@ -864,14 +864,31 @@
         '<button data-dashview="all" class="' + (dashView==='all'?'on':'') + '">All open tasks (' + open.length + ')</button>' +
       '</div>' +
       (dashView === 'all'
-        ? '<div class="urgent-strip"><div class="task-list">' + allOpenHtml + '</div></div>'
+        ? '<div class="tab-toolbar"><div class="toolbar-left">' +
+            '<label><input type="checkbox" id="selectAll"> Select all</label>' +
+            '<button class="ghost-btn done-btn" id="bulkBtn" style="display:none;">Mark done</button>' +
+          '</div></div>' +
+          '<div class="urgent-strip"><div class="task-list">' + allOpenHtml + '</div></div>'
         : '<div class="urgent-strip"><h2 class="section-title" style="color:var(--cardinal);">Needs attention</h2>' + urgentHtml + '</div>' + chaseHtml + upcomingHtml + rsvpHtml + renewHtml) +
       (cardsHtml || '<p class="empty-list">No tabs yet. Open Sponsors or Other Projects above and use the + button to add one.</p>');
 
     host.querySelectorAll('[data-dashview]').forEach(function(b){
       b.onclick = function(){ dashView = b.getAttribute('data-dashview'); selectedIds.clear(); render(); };
     });
-    if(dashView === 'all') attachRowHandlers(host);
+    if(dashView === 'all'){
+      attachRowHandlers(host);
+      document.getElementById('selectAll').onchange = function(e){
+        if(e.target.checked){ allSorted.forEach(function(t){ selectedIds.add(t.id); }); }
+        else { allSorted.forEach(function(t){ selectedIds.delete(t.id); }); }
+        render();
+      };
+      document.getElementById('bulkBtn').onclick = function(){
+        tasks.forEach(function(t){ if(selectedIds.has(t.id)) setStatus(t, 'done'); });
+        selectedIds.clear();
+        saveTasks(); render();
+      };
+      renderToolbar();
+    }
     attachChasedHandlers(host);
     attachTaskJumps(host);
     attachDueChips(host);
